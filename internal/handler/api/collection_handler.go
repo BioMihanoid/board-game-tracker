@@ -11,8 +11,14 @@ import (
 
 type CollectionService interface {
 	AddGameInCollection(ctx context.Context, item *models.CollectionItem) (*models.CollectionItem, error)
-	GetAllGamesFromCollection(ctx context.Context, filter *models.CollectionItem) ([]*models.CollectionItem, error)
-	UpdateGameInCollection(ctx context.Context, item *models.CollectionItem) (*models.CollectionItem, error)
+	GetAllGamesFromCollection(
+		ctx context.Context,
+		filter *models.CollectionItem,
+	) ([]*models.CollectionItem, error)
+	UpdateGameInCollection(
+		ctx context.Context,
+		patch *models.CollectionItemPatch,
+	) (*models.CollectionItem, error)
 	DeleteGameFromCollection(ctx context.Context, userID, itemID string) error
 	DeleteCollection(ctx context.Context, userID string) error
 }
@@ -43,7 +49,7 @@ func (h *CollectionHandler) AddGame(w http.ResponseWriter, r *http.Request) {
 	userID := "test_user_id" // TODO replace jwt-auth
 
 	var req AddGameCollectionRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -60,11 +66,11 @@ func (h *CollectionHandler) AddGame(w http.ResponseWriter, r *http.Request) {
 		},
 	)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+		writeServiceError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, resp)
+	writeJSON(w, http.StatusCreated, newCollectionItemResponse(resp))
 }
 
 func (h *CollectionHandler) GetAllGames(w http.ResponseWriter, r *http.Request) {
@@ -85,18 +91,18 @@ func (h *CollectionHandler) GetAllGames(w http.ResponseWriter, r *http.Request) 
 		},
 	)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+		writeServiceError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, resp)
+	writeJSON(w, http.StatusOK, newCollectionItemResponses(resp))
 }
 
 func (h *CollectionHandler) DeleteCollection(w http.ResponseWriter, r *http.Request) {
 	userID := "test_user_id" // TODO replace jwt-auth
 
 	if err := h.collectionService.DeleteCollection(r.Context(), userID); err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+		writeServiceError(w, err)
 		return
 	}
 
@@ -107,14 +113,14 @@ func (h *CollectionHandler) UpdateGame(w http.ResponseWriter, r *http.Request) {
 	userID := "test_user_id" // TODO replace jwt-auth
 
 	var req UpdateGameInCollectionRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	resp, err := h.collectionService.UpdateGameInCollection(
 		r.Context(),
-		&models.CollectionItem{
+		&models.CollectionItemPatch{
 			ID:            chi.URLParam(r, "itemID"),
 			UserID:        userID,
 			Status:        req.Status,
@@ -122,21 +128,26 @@ func (h *CollectionHandler) UpdateGame(w http.ResponseWriter, r *http.Request) {
 			PurchasePrice: req.PurchasePrice,
 			Notes:         req.Notes,
 			SoldPrice:     req.SoldPrice,
+			PurchasedAt:   req.PurchasedAt,
 		},
 	)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+		writeServiceError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, resp)
+	writeJSON(w, http.StatusOK, newCollectionItemResponse(resp))
 }
 
 func (h *CollectionHandler) DeleteGame(w http.ResponseWriter, r *http.Request) {
 	userID := "test_user_id" // TODO replace jwt-auth
 
-	if err := h.collectionService.DeleteGameFromCollection(r.Context(), userID, chi.URLParam(r, "itemID")); err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+	if err := h.collectionService.DeleteGameFromCollection(
+		r.Context(),
+		userID,
+		chi.URLParam(r, "itemID"),
+	); err != nil {
+		writeServiceError(w, err)
 		return
 	}
 

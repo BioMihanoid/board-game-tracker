@@ -45,6 +45,7 @@ func main() {
 			id, err := handler.AddGame(ctx)
 			if err != nil {
 				fmt.Printf("Не получилось добавить игру, попробуйте ещё раз\n\n")
+				continue
 			}
 			fmt.Printf("Игра успешно добавлена с id: %s\n\n", id)
 		case "2":

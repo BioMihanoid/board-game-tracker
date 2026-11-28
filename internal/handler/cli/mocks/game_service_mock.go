@@ -50,22 +50,24 @@ func (_m *MockGameService) EXPECT() *MockGameService_Expecter {
 }
 
 // AddGame provides a mock function for the type MockGameService
-func (_mock *MockGameService) AddGame(ctx context.Context, game *models.Game) (string, error) {
+func (_mock *MockGameService) AddGame(ctx context.Context, game *models.Game) (*models.Game, error) {
 	ret := _mock.Called(ctx, game)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddGame")
 	}
 
-	var r0 string
+	var r0 *models.Game
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Game) (string, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Game) (*models.Game, error)); ok {
 		return returnFunc(ctx, game)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Game) string); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Game) *models.Game); ok {
 		r0 = returnFunc(ctx, game)
 	} else {
-		r0 = ret.Get(0).(string)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.Game)
+		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.Game) error); ok {
 		r1 = returnFunc(ctx, game)
@@ -105,12 +107,12 @@ func (_c *MockGameService_AddGame_Call) Run(run func(ctx context.Context, game *
 	return _c
 }
 
-func (_c *MockGameService_AddGame_Call) Return(s string, err error) *MockGameService_AddGame_Call {
-	_c.Call.Return(s, err)
+func (_c *MockGameService_AddGame_Call) Return(game1 *models.Game, err error) *MockGameService_AddGame_Call {
+	_c.Call.Return(game1, err)
 	return _c
 }
 
-func (_c *MockGameService_AddGame_Call) RunAndReturn(run func(ctx context.Context, game *models.Game) (string, error)) *MockGameService_AddGame_Call {
+func (_c *MockGameService_AddGame_Call) RunAndReturn(run func(ctx context.Context, game *models.Game) (*models.Game, error)) *MockGameService_AddGame_Call {
 	_c.Call.Return(run)
 	return _c
 }

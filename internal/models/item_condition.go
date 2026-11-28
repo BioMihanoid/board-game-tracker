@@ -8,5 +8,18 @@ const (
 )
 
 func (c ItemCondition) IsValid() bool {
-	return c != ConditionNew && c != ConditionUsed
+	switch c {
+	case ConditionNew, ConditionUsed:
+		return true
+	default:
+		return false
+	}
+}
+
+func (c ItemCondition) IsNew() bool {
+	return c == ConditionNew
+}
+
+func (c ItemCondition) IsUsed() bool {
+	return c == ConditionUsed
 }

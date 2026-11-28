@@ -8,13 +8,14 @@ import (
 
 	"github.com/google/uuid"
 
+	"board-game-tracker/internal/apperrors"
 	"board-game-tracker/internal/models"
 )
 
 var (
-	ErrNotFound   = errors.New("record not found")
-	ErrForbidden  = errors.New("no access to this entry")
-	ErrValidation = errors.New("validation error")
+	ErrNotFound   = apperrors.ErrNotFound
+	ErrForbidden  = apperrors.ErrForbidden
+	ErrValidation = apperrors.ErrValidation
 )
 
 type CollectionRepository interface {
@@ -54,7 +55,11 @@ func (s *CollectionService) AddGameInCollection(
 	}
 
 	if _, err := s.gameRepo.GetGameByID(ctx, item.GameID); err != nil {
-		return nil, fmt.Errorf("%w: game with id %s not found", ErrNotFound, item.GameID)
+		if errors.Is(err, ErrNotFound) {
+			return nil, fmt.Errorf("%w: game with id %s not found", ErrNotFound, item.GameID)
+		}
+
+		return nil, err
 	}
 
 	if item.Status == "" {
@@ -71,6 +76,20 @@ func (s *CollectionService) AddGameInCollection(
 
 	if item.PurchasePrice != nil && *item.PurchasePrice < 0 {
 		return nil, fmt.Errorf("%w: the purchase price cannot be negative", ErrValidation)
+	}
+
+	if item.SoldPrice != nil {
+		if *item.SoldPrice < 0 {
+			return nil, fmt.Errorf("%w: the selling price cannot be negative", ErrValidation)
+		}
+
+		if item.Status != models.StatusSold {
+			return nil, fmt.Errorf(
+				"%w: selling price requires status %s",
+				ErrValidation,
+				models.StatusSold,
+			)
+		}
 	}
 
 	now := time.Now()
@@ -107,51 +126,59 @@ func (s *CollectionService) GetAllGamesFromCollection(
 
 func (s *CollectionService) UpdateGameInCollection(
 	ctx context.Context,
-	patch *models.CollectionItem,
+	patch *models.CollectionItemPatch,
 ) (*models.CollectionItem, error) {
 	if patch == nil || patch.ID == "" {
-		return nil, fmt.Errorf("%w: post id not specified", ErrValidation)
+		return nil, fmt.Errorf("%w: item id not specified", ErrValidation)
 	}
 
 	existing, err := s.repo.GetByID(ctx, patch.ID)
 	if err != nil {
-		return nil, ErrNotFound
+		if errors.Is(err, ErrNotFound) {
+			return nil, ErrNotFound
+		}
+
+		return nil, err
 	}
 
 	if existing.UserID != patch.UserID {
 		return nil, ErrForbidden
 	}
 
-	if patch.Status != "" {
-		if !patch.Status.IsValid() {
-			return nil, fmt.Errorf("%w: incorrect status %s", ErrValidation, patch.Status)
+	if patch.Status.Set {
+		if !patch.Status.Value.IsValid() {
+			return nil, fmt.Errorf("%w: incorrect status %s", ErrValidation, patch.Status.Value)
 		}
-		existing.Status = patch.Status
+		existing.Status = patch.Status.Value
 	}
 
-	if patch.Condition != "" {
-		if !patch.Condition.IsValid() {
-			return nil, fmt.Errorf("%w: incorrect state %s", ErrValidation, patch.Condition)
+	if patch.Condition.Set {
+		if !patch.Condition.Value.IsValid() {
+			return nil, fmt.Errorf("%w: incorrect state %s", ErrValidation, patch.Condition.Value)
 		}
-		existing.Condition = patch.Condition
+		existing.Condition = patch.Condition.Value
 	}
 
-	if patch.PurchasePrice != nil {
-		if *patch.PurchasePrice < 0 {
+	if patch.PurchasePrice.Set {
+		if patch.PurchasePrice.Value != nil && *patch.PurchasePrice.Value < 0 {
 			return nil, fmt.Errorf("%w: the purchase price cannot be negative", ErrValidation)
 		}
-		existing.PurchasePrice = patch.PurchasePrice
+		existing.PurchasePrice = patch.PurchasePrice.Value
 	}
 
-	if patch.SoldPrice != nil {
-		if *patch.SoldPrice < 0 {
-			return nil, fmt.Errorf("%w: the selling price cannot be negative", ErrValidation)
+	if patch.SoldPrice.Set {
+		if err = validateSoldPrice(existing.Status, patch.SoldPrice.Value); err != nil {
+			return nil, err
 		}
-		existing.SoldPrice = patch.SoldPrice
+		existing.SoldPrice = patch.SoldPrice.Value
 	}
 
-	if patch.Notes != "" {
-		existing.Notes = patch.Notes
+	if patch.Notes.Set {
+		existing.Notes = patch.Notes.Value
+	}
+
+	if patch.PurchasedAt.Set {
+		existing.PurchasedAt = patch.PurchasedAt.Value
 	}
 
 	existing.UpdatedAt = time.Now()
@@ -166,7 +193,11 @@ func (s *CollectionService) UpdateGameInCollection(
 func (s *CollectionService) DeleteGameFromCollection(ctx context.Context, userID, itemID string) error {
 	existing, err := s.repo.GetByID(ctx, itemID)
 	if err != nil {
-		return ErrNotFound
+		if errors.Is(err, ErrNotFound) {
+			return ErrNotFound
+		}
+
+		return err
 	}
 	if existing.UserID != userID {
 		return ErrForbidden
@@ -180,4 +211,20 @@ func (s *CollectionService) DeleteCollection(ctx context.Context, userID string)
 		return fmt.Errorf("%w: user_id not specified", ErrValidation)
 	}
 	return s.repo.DeleteByUserID(ctx, userID)
+}
+
+func validateSoldPrice(status models.CollectionStatus, price *int) error {
+	if price == nil {
+		return nil
+	}
+
+	if *price < 0 {
+		return fmt.Errorf("%w: the selling price cannot be negative", ErrValidation)
+	}
+
+	if status != models.StatusSold {
+		return fmt.Errorf("%w: selling price requires status %s", ErrValidation, models.StatusSold)
+	}
+
+	return nil
 }

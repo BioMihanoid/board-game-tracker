@@ -7,10 +7,11 @@ import (
 	"strconv"
 	"sync"
 
+	"board-game-tracker/internal/apperrors"
 	"board-game-tracker/internal/models"
 )
 
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = apperrors.ErrNotFound
 
 type GameRepository struct {
 	m      map[string]*models.Game
@@ -20,16 +21,23 @@ type GameRepository struct {
 
 func NewGameRepository() *GameRepository {
 	copied := make(map[string]*models.Game, len(gamesMap))
+	nextID := 0
+
 	for k, v := range gamesMap {
-		if v != nil {
-			clone := *v
-			copied[k] = &clone
+		if v == nil {
+			continue
+		}
+
+		copied[k] = cloneGame(v)
+
+		if id, err := strconv.Atoi(k); err == nil && id > nextID {
+			nextID = id
 		}
 	}
 
 	return &GameRepository{
 		m:      copied,
-		nextID: len(copied),
+		nextID: nextID,
 	}
 }
 
@@ -42,8 +50,7 @@ func (gr *GameRepository) GetGameByID(_ context.Context, id string) (*models.Gam
 		return nil, fmt.Errorf("GetGameByID: %w", ErrNotFound)
 	}
 
-	clone := *val
-	return &clone, nil
+	return cloneGame(val), nil
 }
 
 func (gr *GameRepository) GetAllGames(_ context.Context) ([]*models.Game, error) {
@@ -53,27 +60,32 @@ func (gr *GameRepository) GetAllGames(_ context.Context) ([]*models.Game, error)
 	res := make([]*models.Game, 0, len(gr.m))
 	for _, v := range gr.m {
 		if v.Type == models.GameTypeMain {
-			clone := *v
-			res = append(res, &clone)
+			res = append(res, cloneGame(v))
 		}
 	}
 
 	return res, nil
 }
 
-func (gr *GameRepository) GetAdditionalContentByGameBaseID(_ context.Context, baseID string) ([]*models.Game, error) {
+func (gr *GameRepository) GetAdditionalContentByGameBaseID(
+	_ context.Context,
+	baseID string,
+) ([]*models.Game, error) {
 	gr.rw.RLock()
 	defer gr.rw.RUnlock()
 
 	if target, exists := gr.m[baseID]; exists && target.Type == models.ContentGameTypeAdditional {
-		return nil, fmt.Errorf("GetAdditionalContentByGameBaseID: provided id belongs to an expansion, not a base game")
+		return nil, fmt.Errorf(
+			"GetAdditionalContentByGameBaseID: provided id belongs to an expansion, not a base game",
+		)
 	}
 
 	res := make([]*models.Game, 0)
 	for _, v := range gr.m {
-		if v.Type == models.ContentGameTypeAdditional && v.BaseGameID != nil && *v.BaseGameID == baseID {
-			clone := *v
-			res = append(res, &clone)
+		if v.Type == models.ContentGameTypeAdditional &&
+			v.BaseGameID != nil &&
+			*v.BaseGameID == baseID {
+			res = append(res, cloneGame(v))
 		}
 	}
 
@@ -91,10 +103,12 @@ func (gr *GameRepository) SaveGame(_ context.Context, game *models.Game) (string
 	if game.ID == "" {
 		gr.nextID++
 		game.ID = strconv.Itoa(gr.nextID)
+	} else if id, err := strconv.Atoi(game.ID); err == nil && id > gr.nextID {
+		gr.nextID = id
 	}
 
-	clone := *game
-	gr.m[clone.ID] = &clone
+	clone := cloneGame(game)
+	gr.m[clone.ID] = clone
 
 	return clone.ID, nil
 }
@@ -111,10 +125,10 @@ func (gr *GameRepository) UpdateGame(_ context.Context, game *models.Game) (*mod
 		return nil, fmt.Errorf("UpdateGame: %w", ErrNotFound)
 	}
 
-	clone := *game
-	gr.m[game.ID] = &clone
+	clone := cloneGame(game)
+	gr.m[game.ID] = clone
 
-	return &clone, nil
+	return cloneGame(clone), nil
 }
 
 func (gr *GameRepository) DeleteGame(_ context.Context, id string) error {
@@ -127,4 +141,25 @@ func (gr *GameRepository) DeleteGame(_ context.Context, id string) error {
 
 	delete(gr.m, id)
 	return nil
+}
+
+func cloneGame(src *models.Game) *models.Game {
+	clone := *src
+
+	if src.BaseGameID != nil {
+		baseGameID := *src.BaseGameID
+		clone.BaseGameID = &baseGameID
+	}
+
+	if src.Genres != nil {
+		clone.Genres = make([]string, len(src.Genres))
+		copy(clone.Genres, src.Genres)
+	}
+
+	if src.BestPlayers != nil {
+		clone.BestPlayers = make([]int, len(src.BestPlayers))
+		copy(clone.BestPlayers, src.BestPlayers)
+	}
+
+	return &clone
 }

@@ -131,7 +131,7 @@ jobs:
             -parent "$BASE_SHA" \
             -cov coverage.out \
             -delta-cov-file delta-coverage.txt \
-            -target-delta-cov 0
+            -target-delta-cov 50
 
   coverage-full:
     name: Coverage full
@@ -158,8 +158,8 @@ jobs:
 
           echo "Total coverage: ${TOTAL}%"
 
-          if awk "BEGIN { exit !($TOTAL < 0) }"; then
-            echo "Coverage is below 70%"
+          if awk "BEGIN { exit !($TOTAL < 50) }"; then
+            echo "Coverage is below 50%"
             exit 1
           fi
 

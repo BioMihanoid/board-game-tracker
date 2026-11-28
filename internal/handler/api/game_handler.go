@@ -10,9 +10,9 @@ import (
 )
 
 type GameService interface {
-	AddGame(ctx context.Context, game *models.Game) (string, error)
+	AddGame(ctx context.Context, game *models.Game) (*models.Game, error)
 	GetGameByID(ctx context.Context, id string) (*models.Game, error)
-	UpdateGame(ctx context.Context, game *models.Game) (*models.Game, error)
+	UpdateGame(ctx context.Context, patch *models.GamePatch) (*models.Game, error)
 	GetAllGames(ctx context.Context) ([]*models.Game, error)
 	DeleteGame(ctx context.Context, id string) error
 }
@@ -41,85 +41,105 @@ func (h *GameHandler) Routes() chi.Router {
 
 func (h *GameHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var req CreateGameRequest
-	if err := decodeJSON(r, &req); err != nil {
-		writeJSON(w, http.StatusBadRequest, err.Error())
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	if req.Name == "" {
-		writeJSON(w, http.StatusBadRequest, "title is required")
+		writeError(w, http.StatusBadRequest, "title is required")
 		return
 	}
 
 	if req.Publisher == "" {
-		writeJSON(w, http.StatusBadRequest, "publisher is required")
+		writeError(w, http.StatusBadRequest, "publisher is required")
 		return
 	}
 
 	game, err := h.service.AddGame(
 		r.Context(),
 		&models.Game{
-			Name:      req.Name,
-			Publisher: req.Publisher,
+			Name:               req.Name,
+			OriginalName:       req.OriginalName,
+			Publisher:          req.Publisher,
+			Genres:             req.Genres,
+			Type:               req.Type,
+			BaseGameID:         req.BaseGameID,
+			ReleaseYear:        req.ReleaseYear,
+			MinPlayers:         req.MinPlayers,
+			MaxPlayers:         req.MaxPlayers,
+			BestPlayers:        req.BestPlayers,
+			MinPlaytimeMinutes: req.MinPlaytimeMinutes,
+			MaxPlaytimeMinutes: req.MaxPlaytimeMinutes,
+			Cost:               req.Cost,
 		},
 	)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, err.Error())
+		writeServiceError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, game)
+	writeJSON(w, http.StatusCreated, newGameResponse(game))
 }
 
 func (h *GameHandler) GetGameById(w http.ResponseWriter, r *http.Request) {
 	game, err := h.service.GetGameByID(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
-		writeJSON(w, http.StatusNotFound, err.Error())
+		writeServiceError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, game)
+	writeJSON(w, http.StatusOK, newGameResponse(game))
 }
 
 func (h *GameHandler) UpdateGame(w http.ResponseWriter, r *http.Request) {
 	var req UpdateGameRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	game, err := h.service.UpdateGame(
-		r.Context(),
-		&models.Game{
-			ID:        chi.URLParam(r, "id"),
-			Name:      req.Name,
-			Publisher: req.Publisher,
-		},
-	)
+	patch := &models.GamePatch{
+		ID:                 chi.URLParam(r, "id"),
+		Name:               req.Name,
+		OriginalName:       req.OriginalName,
+		Publisher:          req.Publisher,
+		Genres:             req.Genres,
+		Type:               req.Type,
+		BaseGameID:         req.BaseGameID,
+		ReleaseYear:        req.ReleaseYear,
+		MinPlayers:         req.MinPlayers,
+		MaxPlayers:         req.MaxPlayers,
+		BestPlayers:        req.BestPlayers,
+		MinPlaytimeMinutes: req.MinPlaytimeMinutes,
+		MaxPlaytimeMinutes: req.MaxPlaytimeMinutes,
+		Cost:               req.Cost,
+	}
+
+	game, err := h.service.UpdateGame(r.Context(), patch)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, err.Error())
+		writeServiceError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, game)
+	writeJSON(w, http.StatusOK, newGameResponse(game))
 }
 
 func (h *GameHandler) GetAllGame(w http.ResponseWriter, r *http.Request) {
 	games, err := h.service.GetAllGames(r.Context())
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, err.Error())
+		writeServiceError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, games)
+	writeJSON(w, http.StatusOK, newGameResponses(games))
 }
 
 func (h *GameHandler) DeleteGame(w http.ResponseWriter, r *http.Request) {
-	err := h.service.DeleteGame(r.Context(), chi.URLParam(r, "id"))
-	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, err.Error())
+	if err := h.service.DeleteGame(r.Context(), chi.URLParam(r, "id")); err != nil {
+		writeServiceError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, true)
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

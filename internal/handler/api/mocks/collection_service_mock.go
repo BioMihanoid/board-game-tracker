@@ -306,8 +306,8 @@ func (_c *MockCollectionService_GetAllGamesFromCollection_Call) RunAndReturn(run
 }
 
 // UpdateGameInCollection provides a mock function for the type MockCollectionService
-func (_mock *MockCollectionService) UpdateGameInCollection(ctx context.Context, item *models.CollectionItem) (*models.CollectionItem, error) {
-	ret := _mock.Called(ctx, item)
+func (_mock *MockCollectionService) UpdateGameInCollection(ctx context.Context, patch *models.CollectionItemPatch) (*models.CollectionItem, error) {
+	ret := _mock.Called(ctx, patch)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateGameInCollection")
@@ -315,18 +315,18 @@ func (_mock *MockCollectionService) UpdateGameInCollection(ctx context.Context, 
 
 	var r0 *models.CollectionItem
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.CollectionItem) (*models.CollectionItem, error)); ok {
-		return returnFunc(ctx, item)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.CollectionItemPatch) (*models.CollectionItem, error)); ok {
+		return returnFunc(ctx, patch)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.CollectionItem) *models.CollectionItem); ok {
-		r0 = returnFunc(ctx, item)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.CollectionItemPatch) *models.CollectionItem); ok {
+		r0 = returnFunc(ctx, patch)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*models.CollectionItem)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.CollectionItem) error); ok {
-		r1 = returnFunc(ctx, item)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.CollectionItemPatch) error); ok {
+		r1 = returnFunc(ctx, patch)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -340,20 +340,20 @@ type MockCollectionService_UpdateGameInCollection_Call struct {
 
 // UpdateGameInCollection is a helper method to define mock.On call
 //   - ctx context.Context
-//   - item *models.CollectionItem
-func (_e *MockCollectionService_Expecter) UpdateGameInCollection(ctx, item any) *MockCollectionService_UpdateGameInCollection_Call {
-	return &MockCollectionService_UpdateGameInCollection_Call{Call: _e.mock.On("UpdateGameInCollection", ctx, item)}
+//   - patch *models.CollectionItemPatch
+func (_e *MockCollectionService_Expecter) UpdateGameInCollection(ctx, patch any) *MockCollectionService_UpdateGameInCollection_Call {
+	return &MockCollectionService_UpdateGameInCollection_Call{Call: _e.mock.On("UpdateGameInCollection", ctx, patch)}
 }
 
-func (_c *MockCollectionService_UpdateGameInCollection_Call) Run(run func(ctx context.Context, item *models.CollectionItem)) *MockCollectionService_UpdateGameInCollection_Call {
+func (_c *MockCollectionService_UpdateGameInCollection_Call) Run(run func(ctx context.Context, patch *models.CollectionItemPatch)) *MockCollectionService_UpdateGameInCollection_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *models.CollectionItem
+		var arg1 *models.CollectionItemPatch
 		if args[1] != nil {
-			arg1 = args[1].(*models.CollectionItem)
+			arg1 = args[1].(*models.CollectionItemPatch)
 		}
 		run(
 			arg0,
@@ -368,7 +368,7 @@ func (_c *MockCollectionService_UpdateGameInCollection_Call) Return(collectionIt
 	return _c
 }
 
-func (_c *MockCollectionService_UpdateGameInCollection_Call) RunAndReturn(run func(ctx context.Context, item *models.CollectionItem) (*models.CollectionItem, error)) *MockCollectionService_UpdateGameInCollection_Call {
+func (_c *MockCollectionService_UpdateGameInCollection_Call) RunAndReturn(run func(ctx context.Context, patch *models.CollectionItemPatch) (*models.CollectionItem, error)) *MockCollectionService_UpdateGameInCollection_Call {
 	_c.Call.Return(run)
 	return _c
 }
