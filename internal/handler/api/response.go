@@ -25,7 +25,6 @@ func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, errorResponse{Error: message})
 }
 
-// writeServiceError maps a domain error to the corresponding HTTP status code.
 func writeServiceError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, apperrors.ErrValidation):

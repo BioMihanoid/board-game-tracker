@@ -1,4 +1,3 @@
-// Package app wires the HTTP API dependencies and runs the server.
 package app
 
 import (
@@ -12,7 +11,6 @@ import (
 	"board-game-tracker/internal/service"
 )
 
-// NewServer builds an HTTP server with all dependencies wired in.
 func NewServer(addr string) *http.Server {
 	gameRepo := memory.NewGameRepository()
 	gameSvc := service.NewGameService(gameRepo)
@@ -37,7 +35,6 @@ func NewServer(addr string) *http.Server {
 	}
 }
 
-// Serve runs the server until ctx is canceled or the server fails to listen.
 func Serve(ctx context.Context, srv *http.Server, shutdownTimeout time.Duration) error {
 	errCh := make(chan error, 1)
 

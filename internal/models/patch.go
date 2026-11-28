@@ -6,8 +6,6 @@ import (
 	"board-game-tracker/internal/optional"
 )
 
-// GamePatch describes a partial update of a game.
-// Every field is optional: only explicitly provided fields are applied.
 type GamePatch struct {
 	ID                 string
 	Name               optional.Value[string]
@@ -25,7 +23,6 @@ type GamePatch struct {
 	Cost               optional.Value[float64]
 }
 
-// CollectionItemPatch describes a partial update of a collection item.
 type CollectionItemPatch struct {
 	ID            string
 	UserID        string
