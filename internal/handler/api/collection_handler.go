@@ -37,7 +37,7 @@ func (h *CollectionHandler) Routes() chi.Router {
 	r := chi.NewRouter()
 
 	r.Post("/", h.AddGame)
-	r.Get("/", h.GetAllGames)
+	r.Get("/", h.ListGames)
 	r.Delete("/", h.DeleteCollection)
 	r.Patch("/{itemID}", h.UpdateGame)
 	r.Delete("/{itemID}", h.DeleteGame)
@@ -73,7 +73,7 @@ func (h *CollectionHandler) AddGame(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, newCollectionItemResponse(resp))
 }
 
-func (h *CollectionHandler) GetAllGames(w http.ResponseWriter, r *http.Request) {
+func (h *CollectionHandler) ListGames(w http.ResponseWriter, r *http.Request) {
 	userID := "test_user_id" // TODO replace jwt-auth
 
 	statusParam := r.URL.Query().Get("status")

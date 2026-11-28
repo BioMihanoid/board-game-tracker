@@ -167,7 +167,7 @@ jobs:
           cache: true
 
       - name: Run govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   coverage-diff:
     name: Coverage diff
@@ -195,7 +195,7 @@ jobs:
           name: coverage-report
 
       - name: Install gocovdiff
-        run: go install github.com/vearutop/gocovdiff@latest
+        run: go install github.com/vearutop/gocovdiff@v1.4.2
 
       - name: Fetch main branch
         run: git fetch origin main
@@ -210,7 +210,7 @@ jobs:
             -parent "$BASE_SHA" \
             -cov coverage.out \
             -delta-cov-file delta-coverage.txt \
-            -target-delta-cov 50
+            -target-delta-cov 75
 
   coverage-full:
     name: Coverage full
@@ -243,8 +243,8 @@ jobs:
 
           echo "Total coverage: ${TOTAL}%"
 
-          if awk "BEGIN { exit !($TOTAL < 50) }"; then
-            echo "Coverage is below 50%"
+          if awk "BEGIN { exit !($TOTAL < 75) }"; then
+            echo "Coverage is below 75%"
             exit 1
           fi
 

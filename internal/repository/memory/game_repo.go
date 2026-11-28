@@ -92,9 +92,9 @@ func (gr *GameRepository) GetAdditionalContentByGameBaseID(
 	return res, nil
 }
 
-func (gr *GameRepository) SaveGame(_ context.Context, game *models.Game) (string, error) {
+func (gr *GameRepository) SaveGame(_ context.Context, game *models.Game) (*models.Game, error) {
 	if game == nil {
-		return "", errors.New("SaveGame: game is nil")
+		return nil, errors.New("SaveGame: game is nil")
 	}
 
 	gr.rw.Lock()
@@ -110,7 +110,7 @@ func (gr *GameRepository) SaveGame(_ context.Context, game *models.Game) (string
 	clone := cloneGame(game)
 	gr.m[clone.ID] = clone
 
-	return clone.ID, nil
+	return cloneGame(clone), nil
 }
 
 func (gr *GameRepository) UpdateGame(_ context.Context, game *models.Game) (*models.Game, error) {

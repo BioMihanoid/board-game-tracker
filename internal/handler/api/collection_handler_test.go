@@ -97,7 +97,7 @@ func TestCollectionHandler_AddGame(t *testing.T) {
 	})
 }
 
-func TestCollectionHandler_GetAllGames(t *testing.T) {
+func TestCollectionHandler_ListGames(t *testing.T) {
 	t.Parallel()
 
 	t.Run("success", func(t *testing.T) {

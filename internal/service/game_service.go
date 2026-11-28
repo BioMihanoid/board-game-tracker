@@ -12,7 +12,7 @@ import (
 type GameRepository interface {
 	GetGameByID(ctx context.Context, id string) (*models.Game, error)
 	GetAllGames(ctx context.Context) ([]*models.Game, error)
-	SaveGame(ctx context.Context, game *models.Game) (string, error)
+	SaveGame(ctx context.Context, game *models.Game) (*models.Game, error)
 	GetAdditionalContentByGameBaseID(ctx context.Context, id string) ([]*models.Game, error)
 	UpdateGame(ctx context.Context, game *models.Game) (*models.Game, error)
 	DeleteGame(ctx context.Context, id string) error
@@ -49,14 +49,12 @@ func (gs *GameService) AddGame(ctx context.Context, game *models.Game) (*models.
 	game.CreatedAt = now
 	game.UpdatedAt = now
 
-	id, err := gs.repo.SaveGame(ctx, game)
+	saved, err := gs.repo.SaveGame(ctx, game)
 	if err != nil {
 		return nil, err
 	}
 
-	game.ID = id
-
-	return game, nil
+	return saved, nil
 }
 
 func (gs *GameService) GetGameByID(ctx context.Context, id string) (*models.Game, error) {

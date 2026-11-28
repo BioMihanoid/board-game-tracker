@@ -234,7 +234,7 @@ func TestGameHandler_UpdateGame(t *testing.T) {
 	})
 }
 
-func TestGameHandler_GetAllGames(t *testing.T) {
+func TestGameHandler_ListGames(t *testing.T) {
 	t.Parallel()
 
 	t.Run("success", func(t *testing.T) {

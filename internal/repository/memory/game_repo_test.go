@@ -23,12 +23,13 @@ func TestNewGameRepository(t *testing.T) {
 	additional, err := repo.GetAdditionalContentByGameBaseID(ctx, "1")
 	require.NoError(t, err)
 
-	id, err := repo.SaveGame(ctx, &models.Game{Name: "new"})
+	saved, err := repo.SaveGame(ctx, &models.Game{Name: "new"})
 
 	require.NoError(t, err)
+	require.NotNil(t, saved)
 	assert.Len(t, all, 1)
 	assert.Len(t, additional, 5)
-	assert.Equal(t, "7", id)
+	assert.Equal(t, "7", saved.ID)
 }
 
 func TestGameRepository_GetGameByID(t *testing.T) {
@@ -123,9 +124,9 @@ func TestGameRepository_SaveGame(t *testing.T) {
 
 		repo := NewGameRepository()
 
-		id, err := repo.SaveGame(ctx, nil)
+		saved, err := repo.SaveGame(ctx, nil)
 
-		assert.Empty(t, id)
+		assert.Nil(t, saved)
 		assert.Error(t, err)
 	})
 
@@ -135,10 +136,11 @@ func TestGameRepository_SaveGame(t *testing.T) {
 		repo := NewGameRepository()
 		game := &models.Game{Name: "new"}
 
-		id, err := repo.SaveGame(ctx, game)
+		saved, err := repo.SaveGame(ctx, game)
 
 		require.NoError(t, err)
-		assert.Equal(t, "7", id)
+		require.NotNil(t, saved)
+		assert.Equal(t, "7", saved.ID)
 		assert.Equal(t, "7", game.ID)
 	})
 
@@ -150,10 +152,11 @@ func TestGameRepository_SaveGame(t *testing.T) {
 		_, err := repo.SaveGame(ctx, &models.Game{ID: "100", Name: "custom"})
 		require.NoError(t, err)
 
-		id, err := repo.SaveGame(ctx, &models.Game{Name: "next"})
+		saved, err := repo.SaveGame(ctx, &models.Game{Name: "next"})
 
 		require.NoError(t, err)
-		assert.Equal(t, "101", id)
+		require.NotNil(t, saved)
+		assert.Equal(t, "101", saved.ID)
 	})
 
 	t.Run("provided non numeric id", func(t *testing.T) {
@@ -162,10 +165,11 @@ func TestGameRepository_SaveGame(t *testing.T) {
 		repo := NewGameRepository()
 		game := &models.Game{ID: "custom", Name: "custom"}
 
-		id, err := repo.SaveGame(ctx, game)
+		saved, err := repo.SaveGame(ctx, game)
 
 		require.NoError(t, err)
-		assert.Equal(t, "custom", id)
+		require.NotNil(t, saved)
+		assert.Equal(t, "custom", saved.ID)
 	})
 }
 

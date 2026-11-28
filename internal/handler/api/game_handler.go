@@ -31,8 +31,8 @@ func (h *GameHandler) Routes() chi.Router {
 	r := chi.NewRouter()
 
 	r.Post("/", h.Create)
-	r.Get("/", h.GetAllGame)
-	r.Get("/{id}", h.GetGameById)
+	r.Get("/", h.ListGames)
+	r.Get("/{id}", h.GetGameByID)
 	r.Put("/{id}", h.UpdateGame)
 	r.Delete("/{id}", h.DeleteGame)
 
@@ -47,7 +47,7 @@ func (h *GameHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Name == "" {
-		writeError(w, http.StatusBadRequest, "title is required")
+		writeError(w, http.StatusBadRequest, "name is required")
 		return
 	}
 
@@ -82,7 +82,7 @@ func (h *GameHandler) Create(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, newGameResponse(game))
 }
 
-func (h *GameHandler) GetGameById(w http.ResponseWriter, r *http.Request) {
+func (h *GameHandler) GetGameByID(w http.ResponseWriter, r *http.Request) {
 	game, err := h.service.GetGameByID(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		writeServiceError(w, err)
@@ -125,7 +125,7 @@ func (h *GameHandler) UpdateGame(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, newGameResponse(game))
 }
 
-func (h *GameHandler) GetAllGame(w http.ResponseWriter, r *http.Request) {
+func (h *GameHandler) ListGames(w http.ResponseWriter, r *http.Request) {
 	games, err := h.service.GetAllGames(r.Context())
 	if err != nil {
 		writeServiceError(w, err)

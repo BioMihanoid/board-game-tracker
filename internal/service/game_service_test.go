@@ -78,7 +78,13 @@ func TestGameService_AddGame(t *testing.T) {
 					!game.CreatedAt.IsZero() &&
 					!game.UpdatedAt.IsZero()
 			})).
-			Return("1", nil)
+			Return(&models.Game{
+				ID:        "1",
+				Name:      "Catan",
+				Type:      models.GameTypeMain,
+				CreatedAt: time.Unix(1, 0),
+				UpdatedAt: time.Unix(1, 0),
+			}, nil)
 		svc := NewGameService(repo)
 		input := &models.Game{Name: "Catan"}
 
@@ -219,7 +225,7 @@ func TestGameService_AddGame(t *testing.T) {
 
 		repoErr := errors.New("boom")
 		repo := mocks.NewMockGameRepository(t)
-		repo.EXPECT().SaveGame(ctx, mock.Anything).Return("", repoErr)
+		repo.EXPECT().SaveGame(ctx, mock.Anything).Return(nil, repoErr)
 		svc := NewGameService(repo)
 		input := &models.Game{Name: "Catan"}
 
@@ -236,7 +242,7 @@ func TestGameService_AddGame(t *testing.T) {
 		repo.EXPECT().
 			GetGameByID(ctx, "1").
 			Return(&models.Game{ID: "1", Type: models.GameTypeMain}, nil)
-		repo.EXPECT().SaveGame(ctx, mock.Anything).Return("2", nil)
+		repo.EXPECT().SaveGame(ctx, mock.Anything).Return(&models.Game{ID: "2"}, nil)
 		svc := NewGameService(repo)
 		input := &models.Game{
 			Name:       "Exp",

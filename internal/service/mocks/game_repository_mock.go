@@ -305,22 +305,24 @@ func (_c *MockGameRepository_GetGameByID_Call) RunAndReturn(run func(ctx context
 }
 
 // SaveGame provides a mock function for the type MockGameRepository
-func (_mock *MockGameRepository) SaveGame(ctx context.Context, game *models.Game) (string, error) {
+func (_mock *MockGameRepository) SaveGame(ctx context.Context, game *models.Game) (*models.Game, error) {
 	ret := _mock.Called(ctx, game)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SaveGame")
 	}
 
-	var r0 string
+	var r0 *models.Game
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Game) (string, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Game) (*models.Game, error)); ok {
 		return returnFunc(ctx, game)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Game) string); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Game) *models.Game); ok {
 		r0 = returnFunc(ctx, game)
 	} else {
-		r0 = ret.Get(0).(string)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.Game)
+		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.Game) error); ok {
 		r1 = returnFunc(ctx, game)
@@ -360,12 +362,12 @@ func (_c *MockGameRepository_SaveGame_Call) Run(run func(ctx context.Context, ga
 	return _c
 }
 
-func (_c *MockGameRepository_SaveGame_Call) Return(s string, err error) *MockGameRepository_SaveGame_Call {
-	_c.Call.Return(s, err)
+func (_c *MockGameRepository_SaveGame_Call) Return(game *models.Game, err error) *MockGameRepository_SaveGame_Call {
+	_c.Call.Return(game, err)
 	return _c
 }
 
-func (_c *MockGameRepository_SaveGame_Call) RunAndReturn(run func(ctx context.Context, game *models.Game) (string, error)) *MockGameRepository_SaveGame_Call {
+func (_c *MockGameRepository_SaveGame_Call) RunAndReturn(run func(ctx context.Context, game *models.Game) (*models.Game, error)) *MockGameRepository_SaveGame_Call {
 	_c.Call.Return(run)
 	return _c
 }
