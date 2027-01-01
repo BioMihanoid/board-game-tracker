@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
-	consolehandler "board-game-tracker/internal/game/handler/cli"
-	mapdb "board-game-tracker/internal/game/repository/memory"
-	gameservice "board-game-tracker/internal/game/service"
+	consolehandler "board-game-tracker/internal/handler/cli"
+	mapdb "board-game-tracker/internal/repository/memory"
+	gameservice "board-game-tracker/internal/service"
 )
 
 func main() {
@@ -45,8 +45,9 @@ func main() {
 			id, err := handler.AddGame(ctx)
 			if err != nil {
 				fmt.Printf("Не получилось добавить игру, попробуйте ещё раз\n\n")
+				continue
 			}
-			fmt.Printf("Игра успешно добавлена с id: %d\n\n", id)
+			fmt.Printf("Игра успешно добавлена с id: %s\n\n", id)
 		case "2":
 			fmt.Println()
 			handler.PrintAllGames(ctx)
