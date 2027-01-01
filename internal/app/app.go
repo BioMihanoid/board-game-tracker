@@ -12,7 +12,7 @@ import (
 	"board-game-tracker/internal/service"
 )
 
-func NewServer(cfg config.HTTP) *http.Server {
+func NewServer(cfg config.HTTP, ready func(context.Context) error) *http.Server {
 	gameRepo := memory.NewGameRepository()
 	gameSvc := service.NewGameService(gameRepo)
 
@@ -21,6 +21,7 @@ func NewServer(cfg config.HTTP) *http.Server {
 
 	router := api.NewRouter(
 		api.Dependencies{
+			Ready:             ready,
 			RequestTimeout:    cfg.RequestTimeout,
 			GameService:       gameSvc,
 			CollectionService: collectionSvc,

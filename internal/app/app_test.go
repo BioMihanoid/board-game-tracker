@@ -27,7 +27,7 @@ func TestNewServer(t *testing.T) {
 		WriteTimeout:      4 * time.Second,
 		IdleTimeout:       6 * time.Second,
 		RequestTimeout:    time.Second,
-	})
+	}, nil)
 	srv.Handler.ServeHTTP(rec, req)
 
 	assert.Equal(t, addr, srv.Addr)
@@ -54,7 +54,7 @@ func TestServe_ListenError(t *testing.T) {
 func TestServe_ShutdownOnContextCancel(t *testing.T) {
 	t.Parallel()
 
-	srv := NewServer(config.HTTP{Addr: "127.0.0.1:0", RequestTimeout: time.Second})
+	srv := NewServer(config.HTTP{Addr: "127.0.0.1:0", RequestTimeout: time.Second}, nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 
@@ -70,5 +70,31 @@ func TestServe_ShutdownOnContextCancel(t *testing.T) {
 		assert.NoError(t, err)
 	case <-time.After(2 * time.Second):
 		t.Fatal("server did not shut down in time")
+	}
+}
+
+func TestReadiness(t *testing.T) {
+	t.Parallel()
+	cfg := config.HTTP{RequestTimeout: time.Second}
+	var unavailable error
+	srv := NewServer(cfg, func(ctx context.Context) error {
+		_, ok := ctx.Deadline()
+		require.True(t, ok)
+		return unavailable
+	})
+	for _, tc := range []struct {
+		path string
+		err  error
+		want int
+	}{
+		{"/ready", nil, http.StatusOK},
+		{"/ready", context.Canceled, http.StatusServiceUnavailable},
+		{"/ping", context.Canceled, http.StatusOK},
+	} {
+		unavailable = tc.err
+		rec := httptest.NewRecorder()
+		srv.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
+		require.Equal(t, tc.want, rec.Code)
+		require.NotContains(t, rec.Body.String(), context.Canceled.Error())
 	}
 }

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 )
 
 type Dependencies struct {
+	Ready             func(context.Context) error
 	RequestTimeout    time.Duration
 	GameService       GameService
 	CollectionService CollectionService
@@ -27,6 +29,15 @@ func NewRouter(deps Dependencies) http.Handler {
 			writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 		},
 	)
+
+	r.Get("/ready", func(w http.ResponseWriter, r *http.Request) {
+		if deps.Ready != nil && deps.Ready(r.Context()) != nil {
+			writeError(w, http.StatusServiceUnavailable, "database unavailable")
+			return
+		}
+
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
 
 	gameHandler := NewGameHandler(deps.GameService)
 	collectionHandler := NewCollectionHandler(deps.CollectionService)
