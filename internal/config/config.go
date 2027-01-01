@@ -23,8 +23,9 @@ type Config struct {
 	Log      Log      `yaml:"log"`
 }
 
-// Database shares connection settings with Compose. Only pool settings may come from YAML.
+// Database shares connection settings with Compose. Credentials come only from the environment.
 type Database struct {
+	AutoMigrate    bool          `yaml:"auto_migrate" env:"DB_AUTO_MIGRATE"`
 	Host           string        `yaml:"-" env:"POSTGRES_HOST"`
 	Port           uint16        `yaml:"-" env:"POSTGRES_PORT"`
 	User           string        `yaml:"-" env:"POSTGRES_USER"`
@@ -83,6 +84,7 @@ type HTTP struct {
 func Load() (Config, error) {
 	cfg := Config{
 		Database: Database{
+			AutoMigrate:    true,
 			Host:           "127.0.0.1",
 			Port:           5432,
 			User:           "tracker",

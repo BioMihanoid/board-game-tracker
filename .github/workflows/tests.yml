@@ -1,0 +1,91 @@
+name: Go tests
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run unit tests
+        run: |
+          packages=$(go list ./... | grep -vE '/mocks$|/cmd/cli$' | paste -sd, -)
+          go test -covermode=set -coverpkg="$packages" -coverprofile=unit.out ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-unit
+          path: unit.out
+          retention-days: 1
+
+  integration:
+    name: Integration tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tracker
+          POSTGRES_DB: tracker
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U tracker -d tracker"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run integration tests
+        env:
+          POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}
+        run: |
+          packages=$(go list ./... | grep -vE '/mocks$|/cmd/cli$' | paste -sd, -)
+          go test -tags=integration -count=1 -covermode=set -coverpkg="$packages" -coverprofile=integration.out ./tests/integration/...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-integration
+          path: integration.out
+          retention-days: 1
+
+  coverage:
+    name: Merge test coverage
+    needs: [unit, integration]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+      - name: Union covered blocks in set mode
+        shell: bash
+        run: |
+          echo 'mode: set' > coverage.out
+          awk 'FNR == 1 { if ($0 != "mode: set") exit 1; next }
+               { key = $1 " " $2; hits[key] = hits[key] || $3 }
+               END { for (key in hits) print key, hits[key] }' unit.out integration.out | sort >> coverage.out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.out
+          retention-days: 1

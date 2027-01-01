@@ -13,7 +13,7 @@ func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, name := range []string{
 		"POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_SSL_MODE",
-		"DB_CONNECT_TIMEOUT", "DB_MAX_OPEN_CONNS", "DB_MAX_IDLE_CONNS", "BGT_DATABASE_URL",
+		"DB_AUTO_MIGRATE", "DB_CONNECT_TIMEOUT", "DB_MAX_OPEN_CONNS", "DB_MAX_IDLE_CONNS", "BGT_DATABASE_URL",
 		"CONFIG_PATH", "HTTP_ADDR", "HTTP_READ_HEADER_TIMEOUT", "HTTP_READ_TIMEOUT", "HTTP_WRITE_TIMEOUT",
 		"HTTP_IDLE_TIMEOUT", "HTTP_REQUEST_TIMEOUT", "HTTP_SHUTDOWN_TIMEOUT", "LOG_LEVEL", "LOG_FORMAT",
 		"BGT_CONFIG_PATH", "BGT_HTTP_ADDR", "BGT_HTTP_READ_HEADER_TIMEOUT", "BGT_HTTP_READ_TIMEOUT", "BGT_HTTP_WRITE_TIMEOUT",
@@ -29,7 +29,7 @@ func TestDefaults(t *testing.T) {
 	cfg, err := Load()
 	require.NoError(t, err)
 	require.Equal(t, Config{
-		Database: Database{Host: "127.0.0.1", Port: 5432, User: "tracker", Name: "tracker", SSLMode: "disable", ConnectTimeout: 5 * time.Second, MaxOpenConns: 10, MaxIdleConns: 2},
+		Database: Database{AutoMigrate: true, Host: "127.0.0.1", Port: 5432, User: "tracker", Name: "tracker", SSLMode: "disable", ConnectTimeout: 5 * time.Second, MaxOpenConns: 10, MaxIdleConns: 2},
 		HTTP: HTTP{
 			Addr:              ":8080",
 			ReadHeaderTimeout: 5 * time.Second,
@@ -81,6 +81,7 @@ func TestInvalidConfig(t *testing.T) {
 		{"POSTGRES_USER", "alice"},
 		{"POSTGRES_SSL_MODE", "bad"},
 		{"BGT_DATABASE_URL", "legacy"},
+		{"DB_AUTO_MIGRATE", "invalid"},
 		{"DB_MAX_IDLE_CONNS", "11"},
 		{"DB_CONNECT_TIMEOUT", "0s"},
 		{"DB_MAX_OPEN_CONNS", "0"},
@@ -156,4 +157,32 @@ func TestRemoteDatabaseTLS(t *testing.T) {
 	cfg, err := Load()
 	require.NoError(t, err)
 	require.Equal(t, "verify-full", cfg.Database.SSLMode)
+}
+
+func TestLoad_AutoMigrate(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		override bool
+	}{
+		{"DisabledInYAML", false},
+		{"EnvironmentOverridesYAML", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// Arrange
+			clearEnv(t)
+			t.Chdir(t.TempDir())
+			t.Setenv("CONFIG_PATH", "settings.yaml")
+			require.NoError(t, os.WriteFile("settings.yaml", []byte("database:\n  auto_migrate: false\n"), 0o600))
+			if tc.override {
+				t.Setenv("DB_AUTO_MIGRATE", "true")
+			}
+
+			// Act
+			cfg, err := Load()
+
+			// Assert
+			require.NoError(t, err)
+			require.Equal(t, tc.override, cfg.Database.AutoMigrate)
+		})
+	}
 }

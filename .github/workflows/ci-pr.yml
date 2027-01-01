@@ -33,37 +33,9 @@ jobs:
 
   test:
     name: Test
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: Run tests with coverage
-        shell: bash
-        run: |
-          PACKAGES=$(go list ./... \
-            | grep -vE '/mocks$|/cmd/cli$' \
-            | paste -sd, -)
-
-          echo "Packages included in coverage:"
-          echo "$PACKAGES" | tr ',' '\n'
-
-          go test \
-            -coverpkg="$PACKAGES" \
-            -coverprofile=coverage.out \
-            ./...
-
-      - name: Upload coverage report
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: coverage.out
-          retention-days: 1
+    uses: ./.github/workflows/tests.yml
+    with:
+      ref: ${{ github.sha }}
 
   build:
     name: Build
