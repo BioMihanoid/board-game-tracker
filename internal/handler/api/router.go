@@ -9,6 +9,7 @@ import (
 )
 
 type Dependencies struct {
+	RequestTimeout    time.Duration
 	GameService       GameService
 	CollectionService CollectionService
 }
@@ -18,7 +19,7 @@ func NewRouter(deps Dependencies) http.Handler {
 
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(5 * time.Second))
+	r.Use(middleware.Timeout(deps.RequestTimeout))
 
 	r.Get(
 		"/ping",

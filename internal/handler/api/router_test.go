@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -20,6 +21,7 @@ func TestNewRouter(t *testing.T) {
 		t.Parallel()
 
 		router := NewRouter(Dependencies{
+			RequestTimeout:    time.Second,
 			GameService:       mocks.NewMockGameService(t),
 			CollectionService: mocks.NewMockCollectionService(t),
 		})
@@ -40,6 +42,7 @@ func TestNewRouter(t *testing.T) {
 			GetAllGames(mock.Anything).
 			Return([]*models.Game{{ID: "1", Name: "Catan"}}, nil)
 		router := NewRouter(Dependencies{
+			RequestTimeout:    time.Second,
 			GameService:       games,
 			CollectionService: mocks.NewMockCollectionService(t),
 		})
@@ -60,6 +63,7 @@ func TestNewRouter(t *testing.T) {
 		t.Parallel()
 
 		router := NewRouter(Dependencies{
+			RequestTimeout:    time.Second,
 			GameService:       mocks.NewMockGameService(t),
 			CollectionService: mocks.NewMockCollectionService(t),
 		})

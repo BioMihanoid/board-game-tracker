@@ -6,12 +6,13 @@ import (
 	"net/http"
 	"time"
 
+	"board-game-tracker/internal/config"
 	"board-game-tracker/internal/handler/api"
 	"board-game-tracker/internal/repository/memory"
 	"board-game-tracker/internal/service"
 )
 
-func NewServer(addr string) *http.Server {
+func NewServer(cfg config.HTTP) *http.Server {
 	gameRepo := memory.NewGameRepository()
 	gameSvc := service.NewGameService(gameRepo)
 
@@ -20,18 +21,19 @@ func NewServer(addr string) *http.Server {
 
 	router := api.NewRouter(
 		api.Dependencies{
+			RequestTimeout:    cfg.RequestTimeout,
 			GameService:       gameSvc,
 			CollectionService: collectionSvc,
 		},
 	)
 
 	return &http.Server{
-		Addr:              addr,
+		Addr:              cfg.Addr,
 		Handler:           router,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      15 * time.Second,
-		IdleTimeout:       60 * time.Second,
+		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
+		ReadTimeout:       cfg.ReadTimeout,
+		WriteTimeout:      cfg.WriteTimeout,
+		IdleTimeout:       cfg.IdleTimeout,
 	}
 }
 

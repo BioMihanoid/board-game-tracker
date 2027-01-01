@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"board-game-tracker/internal/config"
 )
 
 func TestNewServer(t *testing.T) {
@@ -18,15 +20,22 @@ func TestNewServer(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/ping", nil)
 
-	srv := NewServer(addr)
+	srv := NewServer(config.HTTP{
+		Addr:              addr,
+		ReadHeaderTimeout: 2 * time.Second,
+		ReadTimeout:       3 * time.Second,
+		WriteTimeout:      4 * time.Second,
+		IdleTimeout:       6 * time.Second,
+		RequestTimeout:    time.Second,
+	})
 	srv.Handler.ServeHTTP(rec, req)
 
 	assert.Equal(t, addr, srv.Addr)
 	assert.NotNil(t, srv.Handler)
-	assert.Equal(t, 5*time.Second, srv.ReadHeaderTimeout)
-	assert.Equal(t, 10*time.Second, srv.ReadTimeout)
-	assert.Equal(t, 15*time.Second, srv.WriteTimeout)
-	assert.Equal(t, 60*time.Second, srv.IdleTimeout)
+	assert.Equal(t, 2*time.Second, srv.ReadHeaderTimeout)
+	assert.Equal(t, 3*time.Second, srv.ReadTimeout)
+	assert.Equal(t, 4*time.Second, srv.WriteTimeout)
+	assert.Equal(t, 6*time.Second, srv.IdleTimeout)
 	assert.Equal(t, http.StatusOK, rec.Code)
 }
 
@@ -45,7 +54,7 @@ func TestServe_ListenError(t *testing.T) {
 func TestServe_ShutdownOnContextCancel(t *testing.T) {
 	t.Parallel()
 
-	srv := NewServer("127.0.0.1:0")
+	srv := NewServer(config.HTTP{Addr: "127.0.0.1:0", RequestTimeout: time.Second})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 
