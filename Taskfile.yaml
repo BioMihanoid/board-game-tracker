@@ -51,6 +51,21 @@ tasks:
       - echo '📦 Сортируем импорты через gci...'
       - find . -type f -name '*.go' -not -path './bin/*' -exec {{.GCI}} write -s standard -s default -s "prefix(board-game-tracker)" {} +
 
+  migrate:up:
+    desc: "Применяет ожидающие миграции PostgreSQL"
+    cmds:
+      - go run ./cmd/api migrate up
+
+  migrate:down:
+    desc: "Откатывает одну последнюю миграцию PostgreSQL"
+    cmds:
+      - go run ./cmd/api migrate down
+
+  migrate:status:
+    desc: "Показывает состояние миграций PostgreSQL"
+    cmds:
+      - go run ./cmd/api migrate status
+
   build:
     desc: "Собирает приложения"
     cmds:
@@ -69,12 +84,17 @@ tasks:
       - go run ./cmd/api
 
   test:
-    desc: "Запускает все тесты проекта"
+    desc: "Запускает модульные тесты"
     cmds:
       - go test -v ./...
 
+  test:integration:
+    desc: "Запускает интеграционные тесты на тестовой PostgreSQL"
+    cmds:
+      - go test -tags=integration -count=1 -v ./tests/integration/...
+
   test:race:
-    desc: "Запускает все тесты проекта с race detector"
+    desc: "Запускает модульные тесты с race detector"
     cmds:
       - go test -race ./...
 
@@ -86,6 +106,14 @@ tasks:
         go test -coverpkg="$PACKAGES" -coverprofile=coverage.out ./...
         go tool cover -func=coverage.out | tail -n 1
         rm -f coverage.out
+
+  test:cover:all:
+    desc: "Показывает общее покрытие с интеграционными тестами"
+    cmds:
+      - |
+        PACKAGES=$(go list ./... | grep -vE '/mocks$|/cmd/cli$' | paste -sd, -)
+        go test -tags=integration -count=1 -coverpkg="$PACKAGES" -coverprofile=coverage.all.out ./...
+        go tool cover -func=coverage.all.out | tail -n 1
 
   lint:
     desc: "Запускает golangci-lint"
