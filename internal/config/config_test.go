@@ -11,8 +11,14 @@ import (
 
 func clearEnv(t *testing.T) {
 	t.Helper()
-	for _, key := range []string{"CONFIG_PATH", "HTTP_ADDR", "HTTP_READ_HEADER_TIMEOUT", "HTTP_READ_TIMEOUT", "HTTP_WRITE_TIMEOUT", "HTTP_IDLE_TIMEOUT", "HTTP_REQUEST_TIMEOUT", "HTTP_SHUTDOWN_TIMEOUT", "LOG_LEVEL", "LOG_FORMAT"} {
-		name := "BGT_" + key
+	for _, name := range []string{
+		"POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_SSL_MODE",
+		"DB_CONNECT_TIMEOUT", "DB_MAX_OPEN_CONNS", "DB_MAX_IDLE_CONNS", "BGT_DATABASE_URL",
+		"CONFIG_PATH", "HTTP_ADDR", "HTTP_READ_HEADER_TIMEOUT", "HTTP_READ_TIMEOUT", "HTTP_WRITE_TIMEOUT",
+		"HTTP_IDLE_TIMEOUT", "HTTP_REQUEST_TIMEOUT", "HTTP_SHUTDOWN_TIMEOUT", "LOG_LEVEL", "LOG_FORMAT",
+		"BGT_CONFIG_PATH", "BGT_HTTP_ADDR", "BGT_HTTP_READ_HEADER_TIMEOUT", "BGT_HTTP_READ_TIMEOUT", "BGT_HTTP_WRITE_TIMEOUT",
+		"BGT_HTTP_IDLE_TIMEOUT", "BGT_HTTP_REQUEST_TIMEOUT", "BGT_HTTP_SHUTDOWN_TIMEOUT", "BGT_LOG_LEVEL", "BGT_LOG_FORMAT",
+	} {
 		t.Setenv(name, "")
 		require.NoError(t, os.Unsetenv(name))
 	}
@@ -23,6 +29,7 @@ func TestDefaults(t *testing.T) {
 	cfg, err := Load()
 	require.NoError(t, err)
 	require.Equal(t, Config{
+		Database: Database{Host: "127.0.0.1", Port: 5432, User: "tracker", Name: "tracker", SSLMode: "disable", ConnectTimeout: 5 * time.Second, MaxOpenConns: 10, MaxIdleConns: 2},
 		HTTP: HTTP{
 			Addr:              ":8080",
 			ReadHeaderTimeout: 5 * time.Second,
@@ -38,12 +45,27 @@ func TestDefaults(t *testing.T) {
 
 func TestOverrides(t *testing.T) {
 	clearEnv(t)
-	t.Setenv("BGT_HTTP_ADDR", "[::1]:9000")
-	t.Setenv("BGT_HTTP_REQUEST_TIMEOUT", "750ms")
-	t.Setenv("BGT_LOG_FORMAT", "json")
-	t.Setenv("BGT_LOG_LEVEL", "debug")
+	t.Setenv("POSTGRES_USER", "alice")
+	t.Setenv("POSTGRES_PASSWORD", "p@ss:/#")
+	t.Setenv("POSTGRES_PORT", "5433")
+	t.Setenv("POSTGRES_DB", "games")
+	t.Setenv("POSTGRES_HOST", "db")
+	t.Setenv("POSTGRES_SSL_MODE", "verify-full")
+	t.Setenv("DB_MAX_OPEN_CONNS", "12")
+	t.Setenv("BGT_HTTP_ADDR", ":1111")
+	t.Setenv("HTTP_ADDR", "[::1]:9000")
+	t.Setenv("HTTP_REQUEST_TIMEOUT", "750ms")
+	t.Setenv("LOG_FORMAT", "json")
+	t.Setenv("LOG_LEVEL", "debug")
 	cfg, err := Load()
 	require.NoError(t, err)
+	require.Equal(t, "alice", cfg.Database.User)
+	require.Equal(t, "p@ss:/#", cfg.Database.Password)
+	require.Equal(t, uint16(5433), cfg.Database.Port)
+	require.Equal(t, "games", cfg.Database.Name)
+	require.Equal(t, "db", cfg.Database.Host)
+	require.Equal(t, "verify-full", cfg.Database.SSLMode)
+	require.Equal(t, 12, cfg.Database.MaxOpenConns)
 	require.Equal(t, "[::1]:9000", cfg.HTTP.Addr)
 	require.Equal(t, 750*time.Millisecond, cfg.HTTP.RequestTimeout)
 	require.Equal(t, "json", cfg.Log.Format)
@@ -53,6 +75,15 @@ func TestOverrides(t *testing.T) {
 func TestInvalidConfig(t *testing.T) {
 	clearEnv(t)
 	for _, tc := range []struct{ key, value string }{
+		{"POSTGRES_PORT", "0"},
+		{"POSTGRES_PORT", "65536"},
+		{"POSTGRES_PASSWORD", ""},
+		{"POSTGRES_USER", "alice"},
+		{"POSTGRES_SSL_MODE", "bad"},
+		{"BGT_DATABASE_URL", "legacy"},
+		{"DB_MAX_IDLE_CONNS", "11"},
+		{"DB_CONNECT_TIMEOUT", "0s"},
+		{"DB_MAX_OPEN_CONNS", "0"},
 		{"HTTP_ADDR", "localhost"},
 		{"HTTP_ADDR", ":65536"},
 		{"HTTP_ADDR", ":0"},
@@ -64,7 +95,7 @@ func TestInvalidConfig(t *testing.T) {
 		{"LOG_LEVEL", "bogus"},
 	} {
 		t.Run(tc.key+"="+tc.value, func(t *testing.T) {
-			t.Setenv("BGT_"+tc.key, tc.value)
+			t.Setenv(tc.key, tc.value)
 			_, err := Load()
 			require.Error(t, err)
 		})
@@ -84,8 +115,8 @@ func TestDefaultYAML(t *testing.T) {
 	require.Equal(t, slog.LevelWarn, cfg.Log.Level)
 	require.Equal(t, "json", cfg.Log.Format)
 
-	t.Setenv("BGT_HTTP_ADDR", ":7070")
-	t.Setenv("BGT_LOG_LEVEL", "info")
+	t.Setenv("HTTP_ADDR", ":7070")
+	t.Setenv("LOG_LEVEL", "info")
 	cfg, err = Load()
 	require.NoError(t, err)
 	require.Equal(t, ":7070", cfg.HTTP.Addr)
@@ -96,10 +127,10 @@ func TestDefaultYAML(t *testing.T) {
 func TestConfigPath(t *testing.T) {
 	clearEnv(t)
 	t.Chdir(t.TempDir())
-	t.Setenv("BGT_CONFIG_PATH", "custom.yaml")
+	t.Setenv("CONFIG_PATH", "custom.yaml")
 	_, err := Load()
 	require.ErrorIs(t, err, os.ErrNotExist)
-	for _, body := range []string{"http: [", "http:\n  typo: 3s", "http:\n  idle_timeout: 0s", "{}\n---\n{}"} {
+	for _, body := range []string{"database:\n  password: invalid", "http: [", "http:\n  typo: 3s", "http:\n  idle_timeout: 0s", "{}\n---\n{}"} {
 		require.NoError(t, os.WriteFile("custom.yaml", []byte(body), 0o600))
 		_, err = Load()
 		require.Error(t, err, body)
@@ -113,7 +144,16 @@ func TestConfigPath(t *testing.T) {
 
 func TestRepositoryYAML(t *testing.T) {
 	clearEnv(t)
-	t.Setenv("BGT_CONFIG_PATH", "../../configs/config.yaml")
+	t.Setenv("CONFIG_PATH", "../../configs/config.yaml")
 	_, err := Load()
 	require.NoError(t, err)
+}
+
+func TestRemoteDatabaseTLS(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("POSTGRES_HOST", "db.example.org")
+	t.Setenv("POSTGRES_PASSWORD", "test")
+	cfg, err := Load()
+	require.NoError(t, err)
+	require.Equal(t, "verify-full", cfg.Database.SSLMode)
 }

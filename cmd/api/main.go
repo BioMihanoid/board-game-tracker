@@ -9,6 +9,7 @@ import (
 
 	"board-game-tracker/internal/app"
 	"board-game-tracker/internal/config"
+	"board-game-tracker/internal/repository/postgres"
 )
 
 func main() {
@@ -27,17 +28,37 @@ func main() {
 	logger := slog.New(handler)
 	slog.SetDefault(logger)
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
-	srv := app.NewServer(cfg.HTTP)
-
-	slog.Info("HTTP-server running", "addr", srv.Addr)
-
-	if err := app.Serve(ctx, srv, cfg.HTTP.ShutdownTimeout); err != nil {
+	if err := run(cfg); err != nil {
 		slog.Error("server error", "error", err)
 		os.Exit(1)
 	}
 
 	slog.Info("Server exiting")
+}
+
+func run(cfg config.Config) error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	var ready func(context.Context) error
+	if cfg.Database.Password != "" {
+		db, err := postgres.Open(ctx, cfg.Database)
+		if err != nil {
+			return err
+		}
+
+		defer func() {
+			if err := db.Close(); err != nil {
+				slog.Error("failed to close PostgreSQL pool")
+			}
+		}()
+		ready = db.PingContext
+	}
+
+	slog.Warn("Games and collection are stored in memory")
+	srv := app.NewServer(cfg.HTTP, ready)
+
+	slog.Info("HTTP-server running", "addr", srv.Addr)
+
+	return app.Serve(ctx, srv, cfg.HTTP.ShutdownTimeout)
 }

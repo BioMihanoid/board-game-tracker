@@ -10,3 +10,8 @@ http:
 log:
   level: info
   format: text
+
+database:
+  connect_timeout: 5s
+  max_open_conns: 10
+  max_idle_conns: 2
